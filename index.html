@@ -102,7 +102,7 @@ form.additem{display:flex;gap:8px;margin-top:6px}form.additem input{flex:1}
 
 <header class="top"><div class="wrap">
   <div class="head">
-    <div><h1>M.A. Business Tracker</h1><button onclick="sbSignOut()" style="margin-top:8px;padding:6px 12px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#EEF2F7;border-radius:6px;font:600 13px Source Sans 3,sans-serif;cursor:pointer">Sign out</button><p class="sub">The running list for the business, your money and personal life. Hermes and Claude both read and update it.</p></div>
+    <div><h1>M.A. Business Tracker</h1><p class="sub">The running list for the business, your money and personal life. Hermes and Claude both read and update it.</p></div>
     <div class="big"><b id="pct">0%</b><span id="tally">Loading…</span></div>
   </div>
   <nav class="tabs"><a href="#tasks" id="tabT">Tasks</a><a href="#weekend" id="tabP">Weekend</a><a href="#money" id="tabM">Finances</a><a href="#budget" id="tabB">Budget</a><a href="#jobs" id="tabJ">Jobs</a></nav>
@@ -515,8 +515,7 @@ function sbHdrs(extra){const h={'apikey':SB_KEY,'Content-Type':'application/json
 async function sbRaw(path,opts){opts=opts||{};
   const h=Object.assign(sbHdrs(),opts.headers||{});
   return fetch(SB_URL+path,Object.assign({},opts,{headers:h}))}
-async function sbFetch(path,opts){const r=await sbRaw(path,opts);
-  if(r.status===401||r.status===403){sbSignOut();throw new Error('unauthenticated')} return r}
+async function sbFetch(path,opts){return sbRaw(path,opts)}
 async function sbLoadAll(){
   for(const k of SB_KEYS){const r=await sbFetch('/rest/v1/'+k+'?select=id,doc&limit=2000');
     const rows=await r.json(); S[k]=rows.map(x=>Object.assign({id:x.id},x.doc||{}))}
@@ -585,10 +584,8 @@ function sbMountLogin(msg){
 }
 
 (async()=>{
-  const warn=()=>{$('#list').innerHTML='<p class="status warn">Data could not load right now. Reload the page to try again.</p>'};
-  if(!SB_SESSION){ sbMountLogin(); return }
-  try{ await sbLoadAll(); sbNotify(); }
-  catch(e){ if(String(e.message).indexOf('unauthenticated')>=0){ sbMountLogin('Please sign in again.') } else { warn() } }
+  const warn=()=>{$('#list').innerHTML='<p class="status warn">Could not load right now. Reload the page to try again.</p>'};
+  try{ await sbLoadAll(); sbNotify(); } catch(e){ warn() }
 })();
 }
 </script>
