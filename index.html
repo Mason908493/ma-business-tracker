@@ -259,6 +259,32 @@ form.additem{display:flex;gap:8px;margin-top:6px}form.additem input{flex:1}
 const CATS=['Fred the marketer','Pipeline setup','Systems','Walkthrough form','Vendors & pricing','Business setup','Jobs & billing','Marketing & sales','AI setup & testing','Finances','Personal','General'];
 const PRI={urgent:0,high:0,med:1,low:2},PRIL={urgent:'Urgent',high:'Urgent',med:'Medium',low:'Low'};
 const STO={doing:0,todo:1,done:2},STL={todo:'To do',doing:'In progress',done:'Done'};
+/* THE PHASES ARE THE STRUCTURE OF THIS LIST. Every task belongs to a phase, or it lands in
+   "Everything else". The order below is the order you work them, top to bottom. */
+const PHASES=[
+ ['P0','Setup — accounts and logins'],
+ ['P1','The money path — lead to proposal'],
+ ['P2','The job runs itself'],
+ ['P3','The paper trail — QuickBooks'],
+ ['P4','Autonomy — what Jarvis may do alone'],
+ ['P5','Growth — prove it runs unattended'],
+ ['P6','Switch it on — the desk'],
+ ['P7','Run it without me'],
+ ['P8','Marketing that actually runs'],
+ ['P9','The company improves itself'],
+ ['P10','The money back office'],
+ ['P11','Under the hood — backup and monitoring'],
+ ['P12','Legal, insurance and compliance'],
+ ['P13','People — crews and subs'],
+ ['P14','The customer lifecycle'],
+ ['P15','Fully set up — the test'],
+ ['P16','The shopfront — web, Instagram, Facebook, Google'],
+ ['P17','The phone in your pocket'],
+ ['OTHER','Everything else'],
+];
+const PMETA=Object.fromEntries(PHASES);
+const PVALID=new Set(PHASES.map(p=>p[0]));
+const grp=t=>(t&&t.phase&&PVALID.has(t.phase))?t.phase:'OTHER';
 const PRESETS=['All cards under 30% utilization','All cards under 10% utilization','$1,000 starter emergency fund','3 months of expenses saved','Credit score 700+','Credit score 750+'];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -277,8 +303,9 @@ $('#sDate').value=now.toISOString().slice(0,10);
 function renderBoard(){
   const t=S.tasks,d=t.filter(x=>x.status==='done').length,doing=t.filter(x=>x.status==='doing').length,urg=t.filter(x=>x.status!=='done'&&PRI[x.priority]===0).length;
   if(view==='tasks'){$('#pct').textContent=(t.length?Math.round(d/t.length*100):0)+'%';$('#tally').textContent=`${d} of ${t.length} done · ${urg} urgent · ${doing} in progress`}
-  $('#board').innerHTML=CATS.map(c=>{const l=t.filter(x=>x.category===c),k=l.filter(x=>x.status==='done').length,p=l.length?k/l.length*100:0;
-    return `<button type="button" class="cat" data-c="${esc(c)}" aria-pressed="${cat===c}"><div class="n"><span>${esc(c)}</span><em>${k}/${l.length}</em></div><div class="bar"><i style="width:${p.toFixed(1)}%"></i></div></button>`}).join('');
+  $('#board').innerHTML=PHASES.map(([k,n])=>{const l=t.filter(x=>grp(x)===k);if(!l.length)return'';
+    const d=l.filter(x=>x.status==='done').length,p=l.length?d/l.length*100:0;
+    return `<button type="button" class="cat" data-c="${esc(k)}" aria-pressed="${cat===k}"><div class="n"><span>${esc(n)}</span><em>${d}/${l.length}</em></div><div class="bar"><i style="width:${p.toFixed(1)}%"></i></div></button>`}).join('');
 }
 function dueTxt(d){if(!d)return'';const days=Math.round((new Date(d+'T12:00:00')-new Date(now.toDateString()+' 12:00'))/864e5);
   return days<0?`<b class="p-urgent">Overdue ${-days}d</b>`:days===0?'<b class="p-urgent">Due today</b>':`<span>Due ${esc(d)}${days<=7?' ('+days+'d)':''}</span>`}
@@ -300,12 +327,12 @@ function rowHtml(t){
 function renderList(){
   document.querySelectorAll('#filt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===filt));
   let l=S.tasks.filter(t=>filt==='all'||(filt==='open'?t.status!=='done':t.status===filt));
-  if(cat)l=l.filter(t=>t.category===cat);
-  l.sort((a,b)=>(STO[a.status]-STO[b.status])||((PRI[a.priority]??1)-(PRI[b.priority]??1))||String(a.due||'9').localeCompare(String(b.due||'9'))||((a.order||0)-(b.order||0)));
-  if(!S.tasks.length){$('#list').innerHTML='<p class="empty">No tasks yet. Add one above, or ask Claude to load your list.</p>';return}
-  if(!l.length){$('#list').innerHTML=`<p class="empty">Nothing here${cat?' in '+esc(cat):''} right now.</p>`;return}
-  $('#list').innerHTML=CATS.filter(c=>l.some(t=>t.category===c)).map(c=>{const g=l.filter(t=>t.category===c);
-    return `<section class="group"><h2>${esc(c)} <small>${g.length} shown</small></h2>${g.map(rowHtml).join('')}</section>`}).join('');
+  if(cat)l=l.filter(t=>grp(t)===cat);
+  l.sort((a,b)=>(STO[a.status]-STO[b.status])||((a.step||a.order||0)-(b.step||b.order||0))||((PRI[a.priority]??1)-(PRI[b.priority]??1))||String(a.due||'9').localeCompare(String(b.due||'9')));
+  if(!S.tasks.length){$('#list').innerHTML='<p class="empty">No tasks yet. Add one above, or ask Jarvis to load your list.</p>';return}
+  if(!l.length){$('#list').innerHTML=`<p class="empty">Nothing here${cat?' in '+esc(PMETA[cat]||cat):''} right now.</p>`;return}
+  $('#list').innerHTML=PHASES.filter(([k])=>l.some(t=>grp(t)===k)).map(([k,n])=>{const g=l.filter(t=>grp(t)===k);
+    return `<section class="group"><h2>${esc(k)} · ${esc(n)} <small>${g.length} shown</small></h2>${g.map(rowHtml).join('')}</section>`}).join('');
 }
 
 /* ---------- finances ---------- */
@@ -437,17 +464,26 @@ function dayName(d){return DAYL[d]||new Date(d+'T12:00:00').toLocaleDateString('
 function hm(t){if(!t)return'';const[h,m]=t.split(':').map(Number);return (h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?' AM':' PM')}
 function at(d,t){return new Date(d+'T'+t+':00')}
 const KL={work:'Work',move:'Move',meal:'Eat + rest',rest:'Rest',prep:'Prep'};
+function phaseChecklist(){
+  /* The phase work itself, in order, every checkable step. This is what has to be done by the 3rd. */
+  const live=S.tasks.filter(x=>x.phase&&PVALID.has(x.phase));
+  return PHASES.filter(([k])=>live.some(x=>grp(x)===k)).map(([k,n])=>{
+    const all=live.filter(x=>grp(x)===k),done=all.filter(x=>x.status==='done').length;
+    const open=all.filter(x=>x.status!=='done').sort((a,b)=>((a.step||a.order||0)-(b.step||b.order||0)));
+    return `<section class="day"><h2>${esc(k)} · ${esc(n)} <small>${done}/${all.length} done</small></h2>${open.length?open.map(rowHtml).join(''):'<p class="empty" style="margin:6px 0 0">All done.</p>'}</section>`;
+  }).join('');
+}
 function renderPlan(){
   const P=S.plan,real=P.filter(b=>b.day!=='later'),dn=real.filter(b=>b.status==='done').length,t=new Date();
   const timed=real.filter(b=>b.start&&/^\d{4}/.test(b.day)).sort((a,b)=>(a.day+a.start).localeCompare(b.day+b.start));
   const cur=timed.find(b=>b.end&&at(b.day,b.start)<=t&&t<at(b.day,b.end)),nxt=timed.find(b=>b.status!=='done'&&at(b.day,b.start)>t)||timed.find(b=>b.status!=='done');
   const wk=real.filter(b=>b.kind==='work'),wd=wk.filter(b=>b.status==='done').length,ids=new Set(real.flatMap(b=>b.taskIds||[])),td=S.tasks.filter(x=>ids.has(x.id)&&x.status==='done').length;
   if(view==='plan'){$('#pct').textContent=(real.length?Math.round(dn/real.length*100):0)+'%';$('#tally').textContent=`${dn} of ${real.length} blocks done`}
-  $('#pfigs').innerHTML=[[`${wd}/${wk.length}`,'Work blocks done'],[`${td}/${ids.size}`,'Weekend tasks checked off'],[cur?cur.title:(nxt?nxt.title:'All done'),cur?'Right now':(nxt?'Next up'+(nxt.start&&/^\d/.test(nxt.day)?' · '+new Date(nxt.day+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'})+' '+hm(nxt.start):''):'')]]
+  $('#pfigs').innerHTML=[[`${wd}/${wk.length}`,'Work blocks done'],[`${td}/${ids.size}`,'Tasks checked off'],[cur?cur.title:(nxt?nxt.title:'All done'),cur?'Right now':(nxt?'Next up'+(nxt.start&&/^\d/.test(nxt.day)?' · '+new Date(nxt.day+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'})+' '+hm(nxt.start):''):'')]]
     .map(([b,s],i)=>`<div class="fig"${i===2?' style="grid-column:span 2"':''}><b style="${i===2?'white-space:normal;font-size:22px':''}">${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
-  if(!P.length){$('#plan').innerHTML='<p class="empty">Nothing on the plan yet.</p>';return}
+  if(!P.length){$('#plan').innerHTML=phaseChecklist();return}
   const days=[...new Set(P.map(b=>b.day))].sort((a,b)=>(a==='pre'?'0':a==='later'?'9':a).localeCompare(b==='pre'?'0':b==='later'?'9':b));
-  $('#plan').innerHTML=days.map(d=>{const bl=P.filter(b=>b.day===d).sort((a,b)=>((a.order||0)-(b.order||0)));
+  $('#plan').innerHTML=phaseChecklist()+days.map(d=>{const bl=P.filter(b=>b.day===d).sort((a,b)=>((a.order||0)-(b.order||0)));
     return `<section class="day"><h2>${esc(dayName(d))}</h2>${bl.map(b=>{const tk=(b.taskIds||[]).map(id=>S.tasks.find(x=>x.id===id)).filter(Boolean);
       return `<div class="blk k-${esc(b.kind||'work')} ${b.status==='done'?'done':''} ${cur&&cur.id===b.id?'now':''}"><div class="row nochk" data-id="${esc(b.id)}" data-k="plan" style="all:unset;display:block"><div class="bh">
        ${d==='later'?'<span></span>':`<input type="checkbox" class="chk" data-a="toggle" aria-label="Block done" ${b.status==='done'?'checked':''} ${readOnly?'disabled':''}>`}
