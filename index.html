@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>M.A. Business Tracker</title>
-<meta name="claude:search" content="A running tracker for a small remodeling business: tasks by category, a weekend plan, bills and debt payoff, a monthly budget with a savings plan, and job punch lists. Rows are checked off and edited in place, with navy and sand job-board styling.">
+<meta name="claude:search" content="A running tracker for a small remodeling business: tasks by category, a plan by the 3rd, bills and debt payoff, a monthly budget with a savings plan, and job punch lists. Rows are checked off and edited in place, with navy and sand job-board styling.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -112,7 +112,7 @@ form.additem{display:flex;gap:8px;margin-top:6px}form.additem input{flex:1}
     <div><h1>M.A. Business Tracker</h1><p class="sub">The running list for the business, your money and personal life. Hermes and Claude both read and update it.</p></div>
     <div class="big"><b id="pct">0%</b><span id="tally">Loading…</span></div>
   </div>
-  <nav class="tabs"><a href="#tasks" id="tabT">Tasks</a><a href="#weekend" id="tabP">Weekend</a><a href="#money" id="tabM">Finances</a><a href="#budget" id="tabB">Budget</a><a href="#jobs" id="tabJ">Jobs</a></nav>
+  <nav class="tabs"><a href="#tasks" id="tabT">Tasks</a><a href="#weekend" id="tabP">By the Third</a><a href="#money" id="tabM">Finances</a><a href="#budget" id="tabB">Budget</a><a href="#jobs" id="tabJ">Jobs</a></nav>
   <div id="topT"><div class="board" id="board"></div></div>
   <div id="topP" hidden><div class="figs" id="pfigs"></div></div>
   <div id="topM" hidden><div class="figs" id="figs"></div></div>
@@ -137,7 +137,7 @@ form.additem{display:flex;gap:8px;margin-top:6px}form.additem input{flex:1}
 </section>
 
 <section id="viewP" hidden>
-  <p class="hint" style="margin:0">Your weekend in order. Check off each block as you finish it; the tasks under a block are the same tasks as on the Tasks tab.</p>
+  <p class="hint" style="margin:0">Everything that has to be done by the 3rd, in order. Check off each block as you finish it; the tasks under a block are the same tasks as on the Tasks tab.</p>
   <div id="plan"><p class="status">Loading your plan…</p></div>
 </section>
 
@@ -431,8 +431,8 @@ function renderJobs(){
   document.querySelectorAll('form.additem').forEach(f=>{const i=f.querySelector('input');if(drafts[f.dataset.job])i.value=drafts[f.dataset.job];if(act===f.dataset.job)i.focus()});
 }
 
-/* ---------- weekend plan ---------- */
-const DAYL={pre:'Before the weekend · Thursday–Friday',later:'Parking lot · not this weekend'};
+/* ---------- the plan, by the 3rd ---------- */
+const DAYL={pre:'Before the deadline',later:'Parking lot · not by the 3rd'};
 function dayName(d){return DAYL[d]||new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})}
 function hm(t){if(!t)return'';const[h,m]=t.split(':').map(Number);return (h%12||12)+(m?':'+String(m).padStart(2,'0'):'')+(h<12?' AM':' PM')}
 function at(d,t){return new Date(d+'T'+t+':00')}
@@ -445,7 +445,7 @@ function renderPlan(){
   if(view==='plan'){$('#pct').textContent=(real.length?Math.round(dn/real.length*100):0)+'%';$('#tally').textContent=`${dn} of ${real.length} blocks done`}
   $('#pfigs').innerHTML=[[`${wd}/${wk.length}`,'Work blocks done'],[`${td}/${ids.size}`,'Weekend tasks checked off'],[cur?cur.title:(nxt?nxt.title:'All done'),cur?'Right now':(nxt?'Next up'+(nxt.start&&/^\d/.test(nxt.day)?' · '+new Date(nxt.day+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'})+' '+hm(nxt.start):''):'')]]
     .map(([b,s],i)=>`<div class="fig"${i===2?' style="grid-column:span 2"':''}><b style="${i===2?'white-space:normal;font-size:22px':''}">${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
-  if(!P.length){$('#plan').innerHTML='<p class="empty">No weekend plan yet.</p>';return}
+  if(!P.length){$('#plan').innerHTML='<p class="empty">Nothing on the plan yet.</p>';return}
   const days=[...new Set(P.map(b=>b.day))].sort((a,b)=>(a==='pre'?'0':a==='later'?'9':a).localeCompare(b==='pre'?'0':b==='later'?'9':b));
   $('#plan').innerHTML=days.map(d=>{const bl=P.filter(b=>b.day===d).sort((a,b)=>((a.order||0)-(b.order||0)));
     return `<section class="day"><h2>${esc(dayName(d))}</h2>${bl.map(b=>{const tk=(b.taskIds||[]).map(id=>S.tasks.find(x=>x.id===id)).filter(Boolean);
