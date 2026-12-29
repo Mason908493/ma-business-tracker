@@ -281,6 +281,7 @@ const PHASES=[
  ['P16','The shopfront — web, Instagram, Facebook, Google'],
  ['P17','The phone in your pocket'],
  ['OTHER','Everything else'],
+ ['PARKED','Parked — waiting on money (not current work)'],
 ];
 const PMETA=Object.fromEntries(PHASES);
 const PVALID=new Set(PHASES.map(p=>p[0]));
@@ -301,7 +302,7 @@ $('#sDate').value=now.toISOString().slice(0,10);
 
 /* ---------- tasks ---------- */
 function renderBoard(){
-  const t=S.tasks,d=t.filter(x=>x.status==='done').length,doing=t.filter(x=>x.status==='doing').length,urg=t.filter(x=>x.status!=='done'&&PRI[x.priority]===0).length;
+  const t=S.tasks,d=t.filter(x=>x.status==='done').length,doing=t.filter(x=>x.status==='doing'&&grp(x)!=='PARKED').length,urg=t.filter(x=>x.status!=='done'&&grp(x)!=='PARKED'&&PRI[x.priority]===0).length;
   if(view==='tasks'){$('#pct').textContent=(t.length?Math.round(d/t.length*100):0)+'%';$('#tally').textContent=`${d} of ${t.length} done · ${urg} urgent · ${doing} in progress`}
   $('#board').innerHTML=PHASES.map(([k,n])=>{const l=t.filter(x=>grp(x)===k);if(!l.length)return'';
     const d=l.filter(x=>x.status==='done').length,p=l.length?d/l.length*100:0;
@@ -466,7 +467,7 @@ function at(d,t){return new Date(d+'T'+t+':00')}
 const KL={work:'Work',move:'Move',meal:'Eat + rest',rest:'Rest',prep:'Prep'};
 function phaseChecklist(){
   /* The phase work itself, in order, every checkable step. This is what has to be done by the 3rd. */
-  const live=S.tasks.filter(x=>x.phase&&PVALID.has(x.phase));
+  const live=S.tasks.filter(x=>x.phase&&PVALID.has(x.phase)&&x.phase!=='PARKED');
   return PHASES.filter(([k])=>live.some(x=>grp(x)===k)).map(([k,n])=>{
     const all=live.filter(x=>grp(x)===k),done=all.filter(x=>x.status==='done').length;
     const open=all.filter(x=>x.status!=='done').sort((a,b)=>((a.step||a.order||0)-(b.step||b.order||0)));
