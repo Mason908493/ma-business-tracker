@@ -269,30 +269,18 @@ const PHASES=[
  ['OP4','Phase 4 — The money back office'],
  ['OP5','Phase 5 — Prove it and run it without me'],
  ['POLISH','Polish — vendor accounts, in-person setups (later)'],
- ['P0','Setup — accounts and logins'],
- ['P1','The money path — lead to proposal'],
- ['P2','The job runs itself'],
- ['P3','The paper trail — QuickBooks'],
- ['P4','Autonomy — what Jarvis may do alone'],
- ['P5','Growth — prove it runs unattended'],
- ['P6','Switch it on — the desk'],
- ['P7','Run it without me'],
- ['P8','Marketing that actually runs'],
- ['P9','The company improves itself'],
- ['P10','The money back office'],
- ['P11','Under the hood — backup and monitoring'],
- ['P12','Legal, insurance and compliance'],
- ['P13','People — crews and subs'],
- ['P14','The customer lifecycle'],
- ['P15','Fully set up — the test'],
- ['P16','The shopfront — web, Instagram, Facebook, Google'],
- ['P17','The phone in your pocket'],
  ['OTHER','Everything else'],
  ['PARKED','Parked — waiting on money (not current work)'],
 ];
 const PMETA=Object.fromEntries(PHASES);
 const PVALID=new Set(PHASES.map(p=>p[0]));
-const grp=t=>(t&&t.phase&&PVALID.has(t.phase))?t.phase:'OTHER';
+const LEGACY2OP={P0:'OP1',P1:'OP2',P2:'OP2',P3:'OP4',P4:'OP1',P5:'OP5',P6:'OP2',P7:'OP5',P8:'OP3',P9:'OP5',P10:'OP4',P11:'OP1',P12:'OP1',P13:'OP1',P14:'OP2',P15:'OP5',P16:'OP3',P17:'OP3'};
+const grp=t=>{
+  if(!t||!t.phase) return 'OTHER';
+  if(PVALID.has(t.phase)) return t.phase;
+  if(t.status==='done') return 'ARCHIVED';
+  return LEGACY2OP[t.phase]||'OTHER';
+};
 const PRESETS=['All cards under 30% utilization','All cards under 10% utilization','$1,000 starter emergency fund','3 months of expenses saved','Credit score 700+','Credit score 750+'];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
